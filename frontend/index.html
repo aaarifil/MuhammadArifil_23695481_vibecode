@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Student Manager - Part2</title>
+    <style>
+      body { font-family: Arial, sans-serif; padding: 20px }
+      table { border-collapse: collapse; width: 100% }
+      th, td { border: 1px solid #ddd; padding: 8px }
+      th { background: #f4f4f4 }
+      .row { display:flex; gap:8px; margin-bottom:8px }
+    </style>
+  </head>
+  <body>
+    <h2>Student Manager (Part 2)</h2>
+    <div id="root"></div>
+
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script>
+      const e = React.createElement;
+
+      function App(){
+        const [students, setStudents] = React.useState([])
+        const [search, setSearch] = React.useState('')
+        const [stats, setStats] = React.useState(null)
+
+        React.useEffect(()=>{ fetchList(); fetchStats() }, [])
+
+        function fetchList(){
+          const url = search ? `http://localhost:8000/students?search=${encodeURIComponent(search)}` : 'http://localhost:8000/students'
+          fetch(url).then(r=>r.json()).then(setStudents)
+        }
+
+        function fetchStats(){
+          fetch('http://localhost:8000/stats').then(r=>r.json()).then(setStats)
+        }
+
+        function exportCSV(){
+          window.location = 'http://localhost:8000/students/export'
+        }
+
+        return e('div', null,
+          e('div', {className:'row'}, e('input', {placeholder:'Search by name', value:search, onChange:e=>setSearch(e.target.value)}), e('button', {onClick:fetchList}, 'Search'), e('button', {onClick:()=>{setSearch(''); fetchList()}}, 'Clear')),
+          stats && e('div', null, e('h4', null, 'Stats'), e('div', null, `Total: ${stats.total}`), e('div', null, `Avg GPA: ${stats.avg_gpa}`), e('div', null, `By Major: ${JSON.stringify(stats.by_major)}`)),
+          e('table', null,
+            e('thead', null, e('tr', null, ['ID','Name','Major','GPA','Class','Action'].map(h=>e('th', {key:h}, h)))),
+            e('tbody', null, students.map(s=>e('tr', {key:s.id}, [e('td', null, s.student_id), e('td', null, s.name), e('td', null, s.major), e('td', null, s.gpa), e('td', null, s.class_id), e('td', null, e('button', {onClick:()=>{fetch(`http://localhost:8000/students/${s.id}`, {method:'DELETE'}).then(()=>fetchList());}}, 'Delete'))])) )
+          ),
+          e('div', {style:{marginTop:12}}, e('button', {onClick:exportCSV}, 'Export to CSV'))
+        )
+      }
+
+      ReactDOM.createRoot(document.getElementById('root')).render(e(App))
+    </script>
+  </body>
+</html>
