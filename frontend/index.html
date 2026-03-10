@@ -1,0 +1,63 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Student Manager - Part1</title>
+    <style>
+      body { font-family: Arial, sans-serif; padding: 20px }
+      table { border-collapse: collapse; width: 100% }
+      th, td { border: 1px solid #ddd; padding: 8px }
+      th { background: #f4f4f4 }
+      form { margin-top: 16px }
+    </style>
+  </head>
+  <body>
+    <h2>Student List (Part 1)</h2>
+    <div id="root"></div>
+
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script>
+      const e = React.createElement;
+
+      function App() {
+        const [students, setStudents] = React.useState([])
+        const [form, setForm] = React.useState({student_id:'', name:'', birth_year:'2000', major:'', gpa:''})
+
+        React.useEffect(()=>{ fetchList() }, [])
+        function fetchList(){
+          fetch('http://localhost:8000/students').then(r=>r.json()).then(setStudents)
+        }
+
+        function addStudent(ev){
+          ev.preventDefault()
+          const payload = {...form, birth_year: parseInt(form.birth_year), gpa: parseFloat(form.gpa||0)}
+          fetch('http://localhost:8000/students', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)}).then(()=>{ setForm({student_id:'', name:'', birth_year:'2000', major:'', gpa:''}); fetchList() })
+        }
+
+        function del(id){
+          fetch(`http://localhost:8000/students/${id}`, {method:'DELETE'}).then(()=>fetchList())
+        }
+
+        return e('div', null,
+          e('table', null,
+            e('thead', null, e('tr', null, ['ID','Name','Major','GPA','Action'].map(h=>e('th', {key:h}, h)))),
+            e('tbody', null, students.map(s=>e('tr', {key:s.id}, [e('td', null, s.student_id), e('td', null, s.name), e('td', null, s.major), e('td', null, s.gpa), e('td', null, e('button', {onClick:()=>del(s.id)}, 'Delete'))])) )
+          ),
+          e('h3', null, 'Add Student'),
+          e('form', {onSubmit:addStudent},
+            e('div', null, e('input',{placeholder:'Student ID', value:form.student_id, onChange:e=>setForm({...form, student_id:e.target.value})})),
+            e('div', null, e('input',{placeholder:'Name', value:form.name, onChange:e=>setForm({...form, name:e.target.value})})),
+            e('div', null, e('input',{placeholder:'Birth Year', value:form.birth_year, onChange:e=>setForm({...form, birth_year:e.target.value})})),
+            e('div', null, e('input',{placeholder:'Major', value:form.major, onChange:e=>setForm({...form, major:e.target.value})})),
+            e('div', null, e('input',{placeholder:'GPA', value:form.gpa, onChange:e=>setForm({...form, gpa:e.target.value})})),
+            e('div', null, e('button',{type:'submit'}, 'Add Student'))
+          )
+        )
+      }
+
+      ReactDOM.createRoot(document.getElementById('root')).render(e(App))
+    </script>
+  </body>
+</html>
